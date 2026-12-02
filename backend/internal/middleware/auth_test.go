@@ -78,3 +78,45 @@ func TestOptionalJWTMiddleware(t *testing.T) {
 		t.Errorf("expected valid token hasUser=true role='student', got hasUser=%v role=%q", hasUser, role)
 	}
 }
+
+func TestSetupCORSNormalizesOrigins(t *testing.T) {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(middleware.SetupCORS(" https://peerlearn.vercel.app/ , , https://preview.vercel.app// "))
+	app.Get("/ping", func(c *fiber.Ctx) error {
+		return c.SendString("ok")
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/ping", nil)
+	req.Header.Set("Origin", "https://peerlearn.vercel.app")
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatalf("CORS GET failed: %v", err)
+	}
+	_ = resp.Body.Close()
+	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "https://peerlearn.vercel.app" {
+		t.Errorf("expected normalized origin header, got %q", got)
+	}
+
+	pre := httptest.NewRequest(http.MethodOptions, "/ping", nil)
+	pre.Header.Set("Origin", "https://preview.vercel.app")
+	pre.Header.Set("Access-Control-Request-Method", http.MethodPost)
+	preResp, err := app.Test(pre)
+	if err != nil {
+		t.Fatalf("CORS preflight failed: %v", err)
+	}
+	_ = preResp.Body.Close()
+	if got := preResp.Header.Get("Access-Control-Allow-Origin"); got != "https://preview.vercel.app" {
+		t.Errorf("expected second normalized origin header, got %q", got)
+	}
+
+	disallowed := httptest.NewRequest(http.MethodGet, "/ping", nil)
+	disallowed.Header.Set("Origin", "https://evil.example.com")
+	badResp, err := app.Test(disallowed)
+	if err != nil {
+		t.Fatalf("disallowed CORS GET failed: %v", err)
+	}
+	_ = badResp.Body.Close()
+	if got := badResp.Header.Get("Access-Control-Allow-Origin"); got != "" {
+		t.Errorf("expected empty Access-Control-Allow-Origin for disallowed origin, got %q", got)
+	}
+}

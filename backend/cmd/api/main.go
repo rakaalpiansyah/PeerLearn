@@ -26,6 +26,7 @@ func main() {
 	app := fiber.New(fiber.Config{
 		AppName:               "PeerLearn Community API v1",
 		DisableStartupMessage: false,
+		ProxyHeader:           fiber.HeaderXForwardedFor,
 		BodyLimit:             4 * 1024 * 1024,
 		ReadTimeout:           10 * time.Second,
 		WriteTimeout:          15 * time.Second,

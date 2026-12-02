@@ -1,0 +1,6 @@
+.env
+.env.*
+*.exe
+*.test
+.git
+tmp
