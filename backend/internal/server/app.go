@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -19,6 +20,36 @@ import (
 
 type Options struct {
 	RunMigrations bool
+}
+
+// SanitizeInitError strips PostgreSQL URIs or credentials before surfacing startup errors.
+func SanitizeInitError(err error) string {
+	if err == nil {
+		return ""
+	}
+	msg := err.Error()
+	lower := strings.ToLower(msg)
+	if strings.Contains(lower, "postgres") ||
+		strings.Contains(lower, "parse database config") ||
+		strings.Contains(lower, "connection pool") ||
+		strings.Contains(lower, "neon") {
+		return "failed to connect to PostgreSQL (verify DATABASE_URL and sslmode=require)"
+	}
+	return msg
+}
+
+// NewDiagnosticApp serves a sanitized HTTP 500 JSON payload when serverless initialization fails.
+func NewDiagnosticApp(initErr error) *fiber.App {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	msg := "Server configuration is incomplete: " + SanitizeInitError(initErr)
+	app.All("/*", func(c *fiber.Ctx) error {
+		return c.Status(fiber.StatusInternalServerError).JSON(domain.FailureResponse(
+			"SERVER_CONFIG_ERROR",
+			msg,
+			nil,
+		))
+	})
+	return app
 }
 
 // NewApp wires dependencies, middleware, and all HTTP routes for both long-lived servers and serverless functions.

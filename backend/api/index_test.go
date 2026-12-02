@@ -2,12 +2,16 @@ package handler
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/adaptor"
+
+	"peerlearn/backend/internal/server"
 )
 
 func TestHandlerReturnsJSON500WhenConfigIncomplete(t *testing.T) {
@@ -66,5 +70,16 @@ func TestFiberAdaptorPreservesPathAndQuery(t *testing.T) {
 	}
 	if body["path"] != "/api/v1/groups" || body["category"] != "Teknologi" {
 		t.Fatalf("unexpected adapted path/query: %+v", body)
+	}
+}
+
+func TestSanitizeInitErrorRedactsPostgresCredentials(t *testing.T) {
+	raw := fmt.Errorf("database connection failed: failed to ping neon postgres database: postgres://user:secretpass@host/db")
+	sanitized := server.SanitizeInitError(raw)
+	if strings.Contains(sanitized, "secretpass") || strings.Contains(sanitized, "user:") {
+		t.Fatalf("sanitized error leaked credentials: %q", sanitized)
+	}
+	if !strings.Contains(sanitized, "DATABASE_URL") {
+		t.Fatalf("expected helpful DATABASE_URL hint, got %q", sanitized)
 	}
 }

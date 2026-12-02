@@ -50,7 +50,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		_ = json.NewEncoder(w).Encode(domain.FailureResponse(
 			"SERVER_CONFIG_ERROR",
-			"Server configuration is incomplete: "+err.Error(),
+			"Server configuration is incomplete: "+server.SanitizeInitError(err),
 			nil,
 		))
 		return
