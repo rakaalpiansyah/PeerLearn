@@ -45,13 +45,19 @@ func getHTTPHandler() (http.HandlerFunc, error) {
 
 func restoreOriginalPath(r *http.Request) {
 	q := r.URL.Query()
-	if q.Has("__path") {
-		origPath := "/" + strings.TrimLeft(q.Get("__path"), "/")
+	switch {
+	case q.Has("origPath"):
+		joined := strings.Join(q["origPath"], "/")
+		q.Del("origPath")
+		r.URL.Path = "/" + strings.TrimLeft(joined, "/")
+	case q.Has("__path"):
+		r.URL.Path = "/" + strings.TrimLeft(q.Get("__path"), "/")
 		q.Del("__path")
-		r.URL.Path = origPath
-		r.URL.RawPath = ""
-		r.URL.RawQuery = q.Encode()
+	case r.URL.Path == "/api/index":
+		r.URL.Path = "/"
 	}
+	r.URL.RawPath = ""
+	r.URL.RawQuery = q.Encode()
 	r.RequestURI = r.URL.RequestURI()
 }
 

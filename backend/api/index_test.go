@@ -98,7 +98,7 @@ func TestRestoreOriginalPathForVercelRewrites(t *testing.T) {
 			"path":     c.Path(),
 			"category": c.Query("category"),
 			"format":   c.Query("format"),
-			"extra":    c.Query("__path"),
+			"extra":    c.Query("origPath") + c.Query("__path"),
 		})
 	})
 
@@ -111,9 +111,10 @@ func TestRestoreOriginalPathForVercelRewrites(t *testing.T) {
 		wantCat   string
 		wantFmt   string
 	}{
-		{rawURL: "/api/index?__path=/", wantRoute: "root", wantPath: "/"},
+		{rawURL: "/api/index", wantRoute: "root", wantPath: "/"},
+		{rawURL: "/api/index?origPath=api/v1/health", wantRoute: "health", wantPath: "/api/v1/health"},
+		{rawURL: "/api/index?origPath=api&origPath=v1&origPath=groups&category=Teknologi&format=online", wantRoute: "groups", wantPath: "/api/v1/groups", wantCat: "Teknologi", wantFmt: "online"},
 		{rawURL: "/api/index?__path=/api/v1/health", wantRoute: "health", wantPath: "/api/v1/health"},
-		{rawURL: "/api/index?__path=/api/v1/groups&category=Teknologi&format=online", wantRoute: "groups", wantPath: "/api/v1/groups", wantCat: "Teknologi", wantFmt: "online"},
 	}
 
 	for _, tc := range tests {
