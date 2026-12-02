@@ -31,6 +31,25 @@ func LoadConfig() *Config {
 	return cfg
 }
 
+func vercelDerivedOrigins() []string {
+	var origins []string
+	seen := make(map[string]struct{})
+	for _, key := range []string{"VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL"} {
+		raw := strings.TrimRight(strings.TrimSpace(os.Getenv(key)), "/")
+		if raw == "" {
+			continue
+		}
+		if !strings.HasPrefix(raw, "https://") && !strings.HasPrefix(raw, "http://") {
+			raw = "https://" + raw
+		}
+		if _, exists := seen[raw]; !exists {
+			seen[raw] = struct{}{}
+			origins = append(origins, raw)
+		}
+	}
+	return origins
+}
+
 func LoadConfigWithError() (*Config, error) {
 	_ = godotenv.Load(".env")
 	_ = godotenv.Load("../.env.local")
@@ -55,14 +74,24 @@ func LoadConfigWithError() (*Config, error) {
 		jwtSecret = "peerlearn-secure-jwt-secret-dev-2026"
 	}
 
+	vercelOrigins := vercelDerivedOrigins()
+
 	allowedOrigins := os.Getenv("CORS_ALLOWED_ORIGINS")
 	if allowedOrigins == "" {
-		allowedOrigins = "http://localhost:5173,http://localhost:4173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:4173"
+		if len(vercelOrigins) > 0 {
+			allowedOrigins = strings.Join(vercelOrigins, ",")
+		} else {
+			allowedOrigins = "http://localhost:5173,http://localhost:4173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:4173"
+		}
 	}
 
 	appBaseURL := strings.TrimRight(os.Getenv("APP_BASE_URL"), "/")
 	if appBaseURL == "" {
-		appBaseURL = "http://localhost:5173"
+		if len(vercelOrigins) > 0 {
+			appBaseURL = vercelOrigins[0]
+		} else {
+			appBaseURL = "http://localhost:5173"
+		}
 	}
 
 	smtpPort := os.Getenv("SMTP_PORT")

@@ -16,7 +16,8 @@ func main() {
 		log.Fatalf("[Config] %v", err)
 	}
 
-	app, db, err := server.NewApp(cfg, server.Options{RunMigrations: true})
+	runMigrations := os.Getenv("VERCEL") != "1" || os.Getenv("RUN_MIGRATIONS") == "true"
+	app, db, err := server.NewApp(cfg, server.Options{RunMigrations: runMigrations})
 	if err != nil {
 		log.Fatalf("[Server] Initialization failed: %v", err)
 	}

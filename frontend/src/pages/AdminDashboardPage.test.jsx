@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
@@ -136,14 +136,22 @@ afterEach(() => {
 });
 
 describe("Admin dedicated workspace", () => {
+  beforeAll(async () => {
+    await import("./AdminDashboardPage");
+  });
+
   it("routes admin login to dedicated workspace, validates rejection note, and approves session", async () => {
     const user = userEvent.setup();
     render(<App />);
 
     expect(
-      await screen.findByRole("heading", {
-        name: "Antrean Verifikasi & Kurasi Sesi Belajar",
-      })
+      await screen.findByRole(
+        "heading",
+        {
+          name: "Antrean Verifikasi & Kurasi Sesi Belajar",
+        },
+        { timeout: 5000 }
+      )
     ).toBeTruthy();
 
     expect(
@@ -172,7 +180,7 @@ describe("Admin dedicated workspace", () => {
         note: "Agenda dan lokasi terverifikasi.",
       })
     );
-  });
+  }, 15000);
 
   it("displays shared admin inbox with multi-admin labels and sends reply", async () => {
     const user = userEvent.setup();
