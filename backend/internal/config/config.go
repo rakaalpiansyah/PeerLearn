@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"strings"
@@ -23,6 +24,14 @@ type Config struct {
 }
 
 func LoadConfig() *Config {
+	cfg, err := LoadConfigWithError()
+	if err != nil {
+		log.Fatalf("[Config] %v", err)
+	}
+	return cfg
+}
+
+func LoadConfigWithError() (*Config, error) {
 	_ = godotenv.Load(".env")
 	_ = godotenv.Load("../.env.local")
 
@@ -41,7 +50,7 @@ func LoadConfig() *Config {
 	jwtSecret := os.Getenv("JWT_SECRET")
 	if jwtSecret == "" {
 		if strings.EqualFold(appEnv, "production") {
-			log.Fatal("[Config] JWT_SECRET environment variable is required when APP_ENV=production")
+			return nil, fmt.Errorf("JWT_SECRET environment variable is required when APP_ENV=production")
 		}
 		jwtSecret = "peerlearn-secure-jwt-secret-dev-2026"
 	}
@@ -73,5 +82,5 @@ func LoadConfig() *Config {
 		SMTPPass:       os.Getenv("SMTP_PASS"),
 		SMTPFrom:       strings.TrimSpace(os.Getenv("SMTP_FROM")),
 		AppBaseURL:     appBaseURL,
-	}
+	}, nil
 }

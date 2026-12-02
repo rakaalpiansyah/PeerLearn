@@ -1,0 +1,70 @@
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/adaptor"
+)
+
+func TestHandlerReturnsJSON500WhenConfigIncomplete(t *testing.T) {
+	initMu.Lock()
+	httpHandler = nil
+	initMu.Unlock()
+
+	t.Setenv("DATABASE_URL", "")
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("JWT_SECRET", "")
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
+	rec := httptest.NewRecorder()
+	Handler(rec, req)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("expected status 500, got %d", rec.Code)
+	}
+
+	var body struct {
+		Success bool `json:"success"`
+		Error   struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("failed to decode JSON response: %v", err)
+	}
+	if body.Success || body.Error.Code != "SERVER_CONFIG_ERROR" {
+		t.Fatalf("unexpected error payload: %+v", body)
+	}
+}
+
+func TestFiberAdaptorPreservesPathAndQuery(t *testing.T) {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/api/v1/groups", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"path":     c.Path(),
+			"category": c.Query("category"),
+		})
+	})
+
+	wrapped := adaptor.FiberApp(app)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/groups?category=Teknologi", nil)
+	req.RequestURI = req.URL.String()
+	rec := httptest.NewRecorder()
+	wrapped.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", rec.Code)
+	}
+
+	var body map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
+	if body["path"] != "/api/v1/groups" || body["category"] != "Teknologi" {
+		t.Fatalf("unexpected adapted path/query: %+v", body)
+	}
+}
