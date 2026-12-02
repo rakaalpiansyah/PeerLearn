@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/gofiber/fiber/v2/middleware/adaptor"
@@ -42,6 +43,18 @@ func getHTTPHandler() (http.HandlerFunc, error) {
 	return httpHandler, nil
 }
 
+func restoreOriginalPath(r *http.Request) {
+	q := r.URL.Query()
+	if q.Has("__path") {
+		origPath := "/" + strings.TrimLeft(q.Get("__path"), "/")
+		q.Del("__path")
+		r.URL.Path = origPath
+		r.URL.RawPath = ""
+		r.URL.RawQuery = q.Encode()
+	}
+	r.RequestURI = r.URL.RequestURI()
+}
+
 // Handler is the entrypoint invoked by Vercel's Go serverless runtime.
 func Handler(w http.ResponseWriter, r *http.Request) {
 	h, err := getHTTPHandler()
@@ -56,7 +69,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Preserve original incoming URL path and query parameters across Vercel rewrites.
-	r.RequestURI = r.URL.String()
+	restoreOriginalPath(r)
 	h.ServeHTTP(w, r)
 }
