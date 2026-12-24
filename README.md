@@ -125,7 +125,6 @@ sosio/
 ├── docs/SRS.md                                 # Spesifikasi kebutuhan perangkat lunak (IEEE 830)
 ├── PRD.md                                      # Product Requirements Document
 ├── DESIGN.md                                   # Panduan desain visual & komponen UI
-├── AGENTS.md                                   # Aturan standar arsitektur, pengujian, dan penulisan kode
 └── README.md
 ```
 
@@ -202,6 +201,8 @@ Seluruh akun bawaan menggunakan kata sandi `password123`:
 
 ---
 
+<a id="verifikasi"></a>
+
 ## 5. Pengujian & Verifikasi Mutu
 
 ### Backend (Go)
@@ -215,7 +216,7 @@ go test -count=1 ./...
 ### Frontend (Vitest, Oxlint, Vite Build)
 ```powershell
 cd frontend
-npm test -- --run
+npm test
 npm run lint
 npm run build
 ```
@@ -229,6 +230,6 @@ Pada kondisi rilis cabang `uin-sgd-full` (`40a9020`), seluruh suite pengujian ba
 - [PRD.md](./PRD.md) : Visi produk, modul fungsional, ERD, dan kontrak endpoint API.
 - [docs/SRS.md](./docs/SRS.md) : Software Requirements Specification (IEEE Std 830) dan kamus data.
 - [DESIGN.md](./DESIGN.md) : Standar desain antarmuka, palet warna, tipografi, dan hierarki komponen.
-- [AGENTS.md](./AGENTS.md) : Aturan arsitektur Go Clean Architecture, React SPA, dan disiplin verifikasi.
+- [Pengujian dan verifikasi](#verifikasi) memuat perintah untuk memeriksa backend Go dan frontend React.
 
 Dikembangkan untuk keperluan kolaborasi akademik non-komersial mahasiswa UIN Sunan Gunung Djati Bandung.
